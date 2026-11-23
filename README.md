@@ -1,16 +1,16 @@
 # termoFan
 
-Firmware per NodeMCU 1.0 (ESP8266) per la regolazione di tre ventole PWM in base a tre sonde DS18B20. La versione attuale si collega al Wi-Fi e a un broker MQTT e compare in Home Assistant con due entità diagnostiche, **Indirizzo IP** e **Segnale Wi-Fi**. Il prossimo collaudo riguarda il cablaggio delle ventole. Il firmware conta gli impulsi tachimetrici e stampa una stima dei giri sulla seriale ogni 5 secondi. La regolazione PWM, i PID e la termoregolazione sono fasi successive. [Avanzamento e collegamenti proposti](progress.md)
+Firmware per NodeMCU 1.0 (ESP8266) per la regolazione di due canali ventola PWM in base a tre sonde DS18B20. La versione attuale si collega al Wi-Fi e a un broker MQTT e compare in Home Assistant con due entità diagnostiche, **Indirizzo IP** e **Segnale Wi-Fi**. Il prossimo collaudo riguarda il cablaggio delle ventole. Il firmware conta gli impulsi tachimetrici e stampa una stima dei giri sulla seriale ogni 5 secondi. La regolazione PWM, i PID e la termoregolazione sono fasi successive. [Avanzamento e collegamenti proposti](progress.md)
 
 ## Assegnazione dei pin
 
 | Funzione | Pin NodeMCU |
 | --- | --- |
-| PWM ventole 1, 2 e 3 | D1 / GPIO5, D2 / GPIO4, D0 / GPIO16 |
-| TACH ventole 1, 2 e 3 | D5 / GPIO14, D6 / GPIO12, D7 / GPIO13 |
-| Bus OneWire per tre DS18B20 | RX / GPIO3, riservato per una fase successiva |
+| PWM1, PWM2 | D1 / GPIO5, D2 / GPIO4 |
+| TACH1, TACH2 | D5 / GPIO14, D6 / GPIO12 |
+| Bus OneWire per tre DS18B20 | D7 / GPIO13, riservato per una fase successiva |
 
-La misura dei tre TACH assume due impulsi per giro. Il firmware lascia rilasciate le linee PWM e stampa gli RPM sulla seriale, ma non regola ancora le ventole. Il bus OneWire su RX è previsto e non è ancora implementato. Le assegnazioni e il comportamento durante avvio, programmazione e funzionamento con i sensori collegati richiedono una verifica sulla scheda.
+La misura dei due TACH assume due impulsi per giro. Il firmware lascia rilasciate le linee PWM e stampa gli RPM sulla seriale, ma non regola ancora le ventole. Il bus OneWire su D7 è previsto e non è ancora implementato. Le assegnazioni e il comportamento durante avvio, programmazione e funzionamento con i sensori collegati richiedono una verifica sulla scheda.
 
 ## Compilare e caricare
 

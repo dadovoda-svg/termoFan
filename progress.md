@@ -1,6 +1,6 @@
 # termoFan — avanzamento firmware
 
-Ultimo aggiornamento: 21 novembre 2026. Aggiornare questo file su richiesta. Per compilazione e configurazione consultare il [README](README.md).
+Ultimo aggiornamento: 23 novembre 2026. Aggiornare questo file su richiesta. Per compilazione e configurazione consultare il [README](README.md).
 
 ## Stato delle fasi
 
@@ -9,7 +9,7 @@ Ultimo aggiornamento: 21 novembre 2026. Aggiornare questo file su richiesta. Per
 | 1 | Progetto PlatformIO e verifica della compilazione | Completata per NodeMCU 1.0 (ESP-12E), framework Arduino in VS Code. |
 | 2 | Wi-Fi e connessione al broker MQTT | Configurazione dal portale e connessione Wi-Fi/DHCP provate sulla scheda. Mosquitto ha confermato autenticazione e connessione. |
 | 3 | Riconoscimento del dispositivo in Home Assistant | MQTT Discovery verificato in Home Assistant. Visibili il dispositivo, l’IP e il segnale Wi-Fi. |
-| 4 | Tre ventole PC PWM a quattro fili | Conteggio tachimetrico su tre canali implementato e compilato, da verificare al banco. PWM, PID e monitoraggio da Home Assistant da implementare. |
+| 4 | Due canali PWM e due ingressi TACH | Conteggio tachimetrico su due canali implementato e compilato, da verificare al banco. PWM, PID e monitoraggio da Home Assistant da implementare. |
 | 5 | Tre sensori di temperatura DS18B20 | Da integrare su bus OneWire comune. Resta da definire come combinare le temperature per regolare le ventole. |
 
 ## Decisioni e comportamento del firmware
@@ -29,21 +29,10 @@ Ultimo aggiornamento: 21 novembre 2026. Aggiornare questo file su richiesta. Per
 
 ## Fase 4 — collegamenti proposti
 
-Le ventole previste sono tre **ARCTIC P8 Slim PWM PST** (ACFAN00295A), ciascuna da 12 V DC e 0,095 A nominali. L’assorbimento nominale complessivo è 0,285 A. ARCTIC dichiara 300–3000 RPM e arresto sotto il 5% PWM. A comando di arresto, zero giri è quindi uno stato previsto per il futuro monitoraggio. [Scheda tecnica ARCTIC e disegno del connettore](https://www.arctic.de/media/c7/68/77/1717150129/Spec_Sheet_P8_Slim_PWM_PST_EN.pdf)
+La piedinatura dei due canali e del futuro bus condiviso dai tre DS18B20 è nel [README](README.md#assegnazione-dei-pin). D1 e D2 comandano due stadi 2SC1815 indipendenti, con 2,2 kΩ verso la base e 10 kΩ verso massa sul lato GPIO. I collettori vanno ai pin 4 delle ventole, gli emettitori a massa comune. Alimentare ciascuna ARCTIC P8 Slim PWM PST a 12 V sul pin 2, con massa sul pin 1. [Scheda tecnica ARCTIC](https://www.arctic.de/media/c7/68/77/1717150129/Spec_Sheet_P8_Slim_PWM_PST_EN.pdf)
 
-Usare il connettore principale di ciascuna ventola e lasciare libere le prese di rilancio PST per pilotare i tre motori in modo indipendente. Individuare i pin dalla chiave del connettore nel disegno ARCTIC.
+Collegare il pin 3 di ciascuna ventola al proprio ingresso TACH. Si assume un’uscita a collettore aperto. Nello schema corretto R9 deve collegare Tach1 a 3,3 V e R8 deve fare lo stesso per Tach2, ciascuna da 4,7 kΩ. Verificare il livello prima del collegamento ai GPIO.
 
-| Pin ventola | Ventola 1 | Ventola 2 | Ventola 3 |
-| --- | --- | --- | --- |
-| 1 · GND | Massa comune con NodeMCU | Stessa massa | Stessa massa |
-| 2 · Alimentazione | +12 V esterni | Stesso alimentatore | Stesso alimentatore |
-| 3 · TACH | D5 / GPIO14 | D6 / GPIO12 | D7 / GPIO13 |
-| 4 · PWM | D1 / GPIO5 tramite NPN | D2 / GPIO4 tramite NPN | D0 / GPIO16 tramite NPN |
+Il firmware rilascia le due linee PWM all’avvio e conta i fronti di discesa dei due tachimetri. Stampa gli RPM su seriale ogni 5 s assumendo due impulsi per giro. Il prossimo collaudo al banco verifica questa ipotesi una ventola per volta. La generazione PWM a 25 kHz, i PID e la lettura delle tre sonde su D7 sono sviluppi successivi.
 
-- **Schema da correggere.** Nell'immagine esaminata R8 e R9 sono entrambe collegate a Tach2, mentre Tach1 non ha pull-up. Collegare R9 a Tach1, mantenere R8 su Tach2 e R7 su Tach3. Ogni TACH avrà il proprio pull-up da 4,7 kΩ a 3,3 V.
-- **PWM.** Lo schema usa tre 2SC1815 con resistenze da 2,2 kΩ verso le basi e da 10 kΩ tra ciascun GPIO e massa, sul lato GPIO della resistenza da 2,2 kΩ. Emettitori a massa e collettori ai rispettivi pin PWM. Il comando è invertito. La regolazione a 25 kHz è prevista e richiede una prova con Wi-Fi attivo.
-- **Firmware attuale.** Le tre uscite sono inizializzate basse e rilasciano le linee PWM. Le ventole possono quindi girare al massimo. Gli ingressi TACH contano i fronti di discesa e il firmware stampa gli RPM sulla seriale ogni 5 secondi. Il calcolo assume due impulsi per giro, da verificare. PWM variabile, PID e pubblicazione degli RPM su Home Assistant restano da implementare.
-- **TACH.** L'uscita a collettore aperto è un'ipotesi di lavoro. Verificare al banco il circuito, il livello alto e gli impulsi per giro prima di collegare i GPIO.
-- **Sonde.** RX / GPIO3 è riservato al futuro bus OneWire comune dei tre DS18B20. La ricezione seriale sarà occupata e la trasmissione dei log resta disponibile. Il bus non è ancora implementato.
-
-La compilazione del firmware a tre canali è riuscita. Il circuito e i valori di RPM restano da verificare sulla NodeMCU con modulo ESP-12F. Provare una ventola per volta con alimentazione a 12 V e massa comune, PWM rilasciato e TACH inizialmente scollegato dal GPIO. Verificare il segnale, poi collaudare la misura dei giri. Verificare sperimentalmente PWM3 su D0 durante l'avvio e, dopo l'integrazione delle sonde, l'upload e la comunicazione OneWire su RX con i sensori collegati. Il successivo test a duty fisso richiede l'implementazione della generazione PWM.
+Se si monta anche la terza ventola, può seguire il secondo canale tramite il rilancio PST. In quel caso si misura solo il tachimetro della ventola principale di quel canale.
