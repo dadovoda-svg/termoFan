@@ -4,6 +4,7 @@
 !/platformio.ini
 !/src/
 !/scripts/
+!/tests/
 !/*.md
 # Python cache files are generated locally.
 __pycache__/

@@ -69,3 +69,42 @@ bool loadMqttConfig(MqttConfig& config) {
 bool saveMqttConfig(const MqttConfig& config) {
     return saveConfig("/mqtt.v1", "/mqtt.tmp", config);
 }
+
+bool loadFanPiConfig(FanPiConfig& config) {
+    return readConfig("/fan-pi.v1", "/fan-pi.v1", config);
+}
+
+bool saveFanPiConfig(const FanPiConfig& config) {
+    return saveConfig("/fan-pi.v1", "/fan-pi.tmp", config);
+}
+
+bool loadTelemetryConfig(TelemetryConfig& config) {
+    return readConfig("/telemetry.v1", "/telemetry.v1", config);
+}
+
+bool saveTelemetryConfig(const TelemetryConfig& config) {
+    return saveConfig("/telemetry.v1", "/telemetry.tmp", config);
+}
+
+bool loadThermalConfig(ThermalConfig& config) {
+    if(readConfig("/thermal.v2", "/thermal.v2", config)) return true;
+    // Il layout v1 resta invariato: conserva soglie e modalita' gia' salvate.
+    struct LegacyThermalConfig { ThermalParameters parameters; uint8_t automatic=0; } legacy;
+    static_assert(sizeof(ThermalParameters)==56 && sizeof(LegacyThermalConfig)==60,
+                  "Aggiornare la migrazione se cambia il layout termico v1");
+    if(!readConfig("/thermal.v1", "/thermal.v1", legacy)) return false;
+    config.parameters=legacy.parameters;
+    config.automatic=legacy.automatic;
+    config.standby=StandbyParameters{};
+    return true;
+}
+bool saveThermalConfig(const ThermalConfig& config) {
+    return saveConfig("/thermal.v2", "/thermal.tmp", config);
+}
+
+bool loadFanHealthConfig(FanHealthConfig& config) {
+    return readConfig("/fan-health.v1", "/fan-health.v1", config);
+}
+bool saveFanHealthConfig(const FanHealthConfig& config) {
+    return saveConfig("/fan-health.v1", "/fan-health.tmp", config);
+}

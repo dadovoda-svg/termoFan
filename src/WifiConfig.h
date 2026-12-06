@@ -1,4 +1,20 @@
 #pragma once
+#include "PiController.h"
+#include <stdint.h>
+#include "Thermal.h"
+#include "FanHealth.h"
+bool loadFanHealthConfig(FanHealthConfig& config);
+bool saveFanHealthConfig(const FanHealthConfig& config);
+bool loadThermalConfig(ThermalConfig& config);
+bool saveThermalConfig(const ThermalConfig& config);
+
+struct TelemetryConfig { uint32_t intervalSeconds = 5; };
+bool loadTelemetryConfig(TelemetryConfig& config);
+bool saveTelemetryConfig(const TelemetryConfig& config);
+
+struct FanPiConfig { PiParameters channels[2]; };
+bool loadFanPiConfig(FanPiConfig& config);
+bool saveFanPiConfig(const FanPiConfig& config);
 
 struct WifiConfig {
     char ssid[33] = {};
