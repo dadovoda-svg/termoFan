@@ -6,7 +6,8 @@
 #include "Thermal.h"
 
 namespace {
-Logger logger(Serial);
+Logger logger(Serial, Logger::Level::ERROR);
+// Logger logger(Serial);    //default INFO
 }
 
 void setup() {

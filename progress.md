@@ -1,6 +1,6 @@
 # termoFan — stato consolidato
 
-Ultimo aggiornamento: 6 dicembre 2026.
+Ultimo aggiornamento: 17 dicembre 2026.
 
 La fase funzionale richiesta è conclusa: firmware implementato, compilato e collaudato sui percorsi descritti sotto. Non risultano ulteriori sviluppi funzionali richiesti. Il collaudo termico finale sotto carico resta legato al completamento del contenitore.
 
@@ -15,7 +15,7 @@ Il [README](README.md) è il riferimento operativo per build, collegamenti, port
 | Home Assistant MQTT Discovery | Dispositivo, IP, RSSI, tre temperature, controlli manuali, PWM/RPM e selettore Auto/Manuale implementati; funzioni operative confermate nei collaudi riportati. |
 | Due PWM e due TACH | Hardware verificato; PWM a 25 kHz, inversione NPN compensata, risposta monotona e arresto collaudati. |
 | Controllo manuale | Indipendenza dei due canali e visualizzazione PWM/RPM in HA confermate. |
-| Tre DS18B20 | Temperature visibili in HA e recupero dopo scollegamento confermati. |
+| Tre DS18B20 | Temperature visibili in HA e recupero dopo scollegamento confermati. Rilettura immediata dopo errore CRC verificata sui casi osservati. |
 | Offset e nomi amichevoli | Funzionamento e mantenimento dopo riavvio confermati. |
 | Due PI indipendenti | Taratura iniziale validata a 1500/2200 RPM con Kp 0,01, Ki 0,005, limite 100%. |
 | Intervallo telemetria | Invio configurabile dal portale e mantenimento dopo riavvio confermati; letture e PI indipendenti dal periodo MQTT. |
@@ -92,6 +92,14 @@ Taratura iniziale validata ai due punti operativi: risposta ben smorzata, errore
 
 Un errore CRC DS18B20 isolato nel log è stato seguito da recupero alla lettura successiva e non ha disturbato i PI.
 
+## Rilettura dopo errore CRC dei DS18B20
+
+Al primo errore CRC il firmware incrementa il contatore della sonda, registra `crc_error (rilettura immediata)` a livello `ERROR` e rilegge una volta lo scratchpad dello stesso ROM, usando la conversione già eseguita. Se la rilettura supera le verifiche, la misura resta disponibile. Se fallisce, il firmware registra anche il secondo errore, marca la misura come non valida e applica le protezioni esistenti. Il ciclo delle conversioni resta di circa 5 s.
+
+Nel log seriale di circa un'ora sono comparsi **10 errori al primo tentativo**, tutti sulla sonda **Superiore** (`289fc3d4000000e8`), pari a circa **1,4%** delle sue letture. Il log riportato non contiene errori al secondo tentativo, quindi tutti e dieci gli episodi registrati risultano recuperati dalla rilettura. Nei giorni precedenti l'autore aveva osservato errori occasionali anche sulle altre due sonde.
+
+La Superiore ha il cavo più lungo, vicino alle linee di alimentazione di ratman e cattivik. Per verificare se il percorso contribuisce agli errori, l'autore prevede di allontanare il cavo della sonda da quelle linee e confrontare il numero di errori per ora in condizioni di carico simili, usando i **10 errori/ora** osservati come riferimento iniziale.
+
 ## Termoregolazione e standby
 
 Valori iniziali configurabili:
@@ -133,7 +141,7 @@ Il comando manuale zero arresta il canale conservando l'allarme (`fault_stopped`
 ## Verifiche svolte e punto di consegna
 
 - Test host già superati per PWM/manuale, PI e anti-windup, tempo effettivo e rollover, diagnostica e recupero, integrazione Auto/Manuale, curve termiche, filtro/rampe, priorità e isteresi, standby e risveglio, gestione sonde, configurazioni simulate e scheduler MQTT.
-- Build firmware più recente riuscita: RAM **46636/81920 byte (56,9%)**, flash **409659/1044464 byte (39,2%)**. Il consolidamento della documentazione non modifica il firmware e non richiede una nuova build.
+- Build con rilettura CRC e log globale a livello `ERROR` riuscita: RAM **46668/81920 byte (57,0%)**, flash **409803/1044464 byte (39,2%)**.
 - Il README contiene struttura dei moduli, file persistenti, istruzioni operative e procedure per ripetere i collaudi.
 
 Il lavoro può fermarsi allo stato attuale. Le seguenti sono verifiche di estensione/qualifica, non nuovi sviluppi funzionali richiesti né prove già dichiarate completate:

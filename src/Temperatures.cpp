@@ -104,23 +104,42 @@ void scan() {
     saveRegistry();
 }
 
-void fail(Temperatures::Sensor& s, const char* reason) {
-    s.valid = false;
-    s.status = reason;
+void recordError(Temperatures::Sensor& s, const char* reason) {
     ++s.errors;
     logOutput->printf(Logger::Level::ERROR, "DS18B20 %s: %s (errori %lu)\r\n",
                      s.id, reason, static_cast<unsigned long>(s.errors));
 }
 
-void readSensor(Temperatures::Sensor& s) {
-    if (!bus.reset()) { fail(s, "bus_absent"); return; }
+void fail(Temperatures::Sensor& s, const char* reason) {
+    s.valid = false;
+    s.status = reason;
+    recordError(s, reason);
+}
+
+constexpr char scratchpadCrcError[] = "crc_error";
+
+const char* readScratchpad(const Temperatures::Sensor& s, uint8_t (&data)[9]) {
+    if (!bus.reset()) return "bus_absent";
     bus.select(s.rom);
     bus.write(0xBE); // Read Scratchpad
-    uint8_t data[9];
     bool allHigh = true;
     for (auto& b : data) { b = bus.read(); if (b != 0xff) allHigh = false; }
-    if (allHigh) { fail(s, "sensor_absent"); return; }
-    if (OneWire::crc8(data, 8) != data[8]) { fail(s, "crc_error"); return; }
+    if (allHigh) return "sensor_absent";
+    if (OneWire::crc8(data, 8) != data[8]) return scratchpadCrcError;
+    return nullptr;
+}
+
+void readSensor(Temperatures::Sensor& s) {
+    uint8_t data[9];
+    const char* error = readScratchpad(s, data);
+    if (error == scratchpadCrcError) {
+        recordError(s, "crc_error (rilettura immediata)");
+        error = readScratchpad(s, data);
+    }
+    if (error) {
+        fail(s, error);
+        return;
+    }
     // CRC nullo da solo non distingue un bus bloccato basso da dati validi.
     if (data[5] != 0xff || data[7] != 0x10 || (data[4] & 0x9f) != 0x1f) {
         fail(s, "scratchpad_error"); return;
